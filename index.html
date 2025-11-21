@@ -33,6 +33,12 @@
             border: 1px solid #D1D5DB;
             transition: border-color 0.2s, box-shadow 0.2s;
         }
+        /* Custom styles for date and time inputs to ensure proper sizing */
+        input[type="date"], input[type="datetime-local"] {
+            width: 90%; /* Reverts to the browser's default sizing */
+            max-width: 100%; /* Ensures it doesn't exceed its container */
+            box-sizing: border-box;
+        }
         .digit-input:focus {
             border-color: #3B82F6;
             box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.4);
@@ -71,19 +77,18 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-2">Select Bag to Exchange</label>
-                    <div class="flex items-center space-x-6 pt-2">
-                        <div class="flex items-center">
-                            <input id="bag1" name="BagIdentifier" type="radio" value="Bag 1" checked class="h-4 w-4 text-blue-600 border-gray-300 focus:ring-blue-500">
-                            <label id="bag1-label" for="bag1" class="ml-2 block text-lg font-bold text-gray-900">
-                                Loading...
-                            </label>
-                        </div>
-                        <div class="flex items-center">
-                            <input id="bag2" name="BagIdentifier" type="radio" value="Bag 2" class="h-4 w-4 text-blue-600 border-gray-300 focus:ring-blue-500">
-                            <label id="bag2-label" for="bag2" class="ml-2 block text-lg font-bold text-gray-900">
-                                Loading...
-                            </label>
-                        </div>
+                    <input type="hidden" id="bagIdentifier" name="BagIdentifier" value="Bag 1">
+                    <div class="grid grid-cols-2 gap-3 pt-1">
+                        <!-- Bag 1 Button (Default Selected) -->
+                        <button type="button" id="btn-bag1" class="w-full p-3 border-2 rounded-xl flex flex-col items-center justify-center transition-all duration-200 bg-blue-50 border-blue-600 text-blue-700 shadow-sm">
+                            <span id="bag1-label" class="text-2xl font-bold">Loading...</span>
+                            <span class="text-xs font-medium opacity-60 mt-1">Slot 1</span>
+                        </button>
+                        <!-- Bag 2 Button (Default Unselected) -->
+                        <button type="button" id="btn-bag2" class="w-full p-3 border-2 border-gray-200 rounded-xl flex flex-col items-center justify-center transition-all duration-200 text-gray-600 hover:bg-gray-50 hover:border-blue-300">
+                            <span id="bag2-label" class="text-2xl font-bold">Loading...</span>
+                            <span class="text-xs font-medium opacity-60 mt-1">Slot 2</span>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -134,15 +139,14 @@
              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-2">Reason</label>
-                    <div class="flex items-center space-x-6 pt-1">
-                        <div class="flex items-center">
-                            <input id="reason-used" name="Reason" type="radio" value="Used on Call" required class="h-4 w-4 text-blue-600 border-gray-300 focus:ring-blue-500">
-                            <label for="reason-used" class="ml-2 block text-sm text-gray-900">Used on Call</label>
-                        </div>
-                        <div class="flex items-center">
-                            <input id="reason-expired" name="Reason" type="radio" value="Expired" required class="h-4 w-4 text-blue-600 border-gray-300 focus:ring-blue-500">
-                            <label for="reason-expired" class="ml-2 block text-sm text-gray-900">Expired</label>
-                        </div>
+                    <input type="hidden" id="reasonInput" name="Reason" value="">
+                    <div class="grid grid-cols-2 gap-3 pt-1">
+                        <button type="button" id="btn-reason-used" class="w-full p-3 border-2 border-gray-200 rounded-lg text-sm font-bold text-gray-600 hover:border-blue-300 hover:bg-gray-50 transition-all duration-200">
+                            Used on Call
+                        </button>
+                        <button type="button" id="btn-reason-expired" class="w-full p-3 border-2 border-gray-200 rounded-lg text-sm font-bold text-gray-600 hover:border-blue-300 hover:bg-gray-50 transition-all duration-200">
+                            Expired
+                        </button>
                     </div>
                 </div>
                 <div>
@@ -193,6 +197,66 @@
         const messageContainer = document.getElementById('message-container');
         const submittedBySelect = document.getElementById('submitted-by');
 
+        // --- BUTTON SELECTION LOGIC ---
+
+        // Elements for Bag Selection
+        const bagInput = document.getElementById('bagIdentifier');
+        const btnBag1 = document.getElementById('btn-bag1');
+        const btnBag2 = document.getElementById('btn-bag2');
+
+        // Elements for Reason Selection
+        const reasonInput = document.getElementById('reasonInput');
+        const btnReasonUsed = document.getElementById('btn-reason-used');
+        const btnReasonExpired = document.getElementById('btn-reason-expired');
+
+        // Styles for active vs inactive buttons
+        const activeClass = "bg-blue-50 border-blue-600 text-blue-700 shadow-sm";
+        const inactiveClass = "border-gray-200 text-gray-600 hover:bg-gray-50 hover:border-blue-300";
+
+        // Helper to set classes
+        function setButtonState(btn, isActive) {
+            // Remove all possible classes first to ensure clean slate
+            btn.className = `w-full p-3 border-2 rounded-xl flex flex-col items-center justify-center transition-all duration-200 ${isActive ? activeClass : inactiveClass}`;
+            
+            // Adjust font weight/size manually if needed, but classes handle colors
+            // For "Reason" buttons, structure is slightly different (no flex-col necessarily needed for text only, but keeps consistency)
+             if (btn.id.includes('reason')) {
+                 btn.className = `w-full p-3 border-2 rounded-lg text-sm font-bold transition-all duration-200 ${isActive ? activeClass : inactiveClass}`;
+             }
+        }
+
+        // Bag Selection Handler
+        function updateBagSelection(selectedBag) {
+            bagInput.value = selectedBag;
+            if (selectedBag === 'Bag 1') {
+                setButtonState(btnBag1, true);
+                setButtonState(btnBag2, false);
+            } else {
+                setButtonState(btnBag1, false);
+                setButtonState(btnBag2, true);
+            }
+        }
+
+        // Reason Selection Handler
+        function updateReasonSelection(selectedReason) {
+            reasonInput.value = selectedReason;
+            if (selectedReason === 'Used on Call') {
+                setButtonState(btnReasonUsed, true);
+                setButtonState(btnReasonExpired, false);
+            } else {
+                setButtonState(btnReasonUsed, false);
+                setButtonState(btnReasonExpired, true);
+            }
+        }
+
+        // Add Event Listeners to Buttons
+        btnBag1.addEventListener('click', () => updateBagSelection('Bag 1'));
+        btnBag2.addEventListener('click', () => updateBagSelection('Bag 2'));
+        btnReasonUsed.addEventListener('click', () => updateReasonSelection('Used on Call'));
+        btnReasonExpired.addEventListener('click', () => updateReasonSelection('Expired'));
+
+        // --- END BUTTON LOGIC ---
+
         // Handle Authentication & Initial Load
         onAuthStateChanged(auth, (user) => {
             if (user) {
@@ -216,7 +280,7 @@
                 if (bag1Doc.exists() && bag1Doc.data().bagNumber) {
                     bag1Label.textContent = bag1Doc.data().bagNumber;
                 } else {
-                    bag1Label.textContent = "Bag 1 (Empty)";
+                    bag1Label.textContent = "Empty";
                 }
 
                 // Fetch Bag 2
@@ -227,7 +291,7 @@
                 if (bag2Doc.exists() && bag2Doc.data().bagNumber) {
                     bag2Label.textContent = bag2Doc.data().bagNumber;
                 } else {
-                    bag2Label.textContent = "Bag 2 (Empty)";
+                    bag2Label.textContent = "Empty";
                 }
 
             } catch (error) {
@@ -308,10 +372,18 @@
                 }
             }
 
+            // Validation
             const oldBagInput = document.getElementById('old-bag');
             const newBagInput = document.getElementById('new-bag');
+            const reasonVal = document.getElementById('reasonInput').value;
+
             if (oldBagInput.value.length !== 4 || newBagInput.value.length !== 4) {
                 showMessage('Old and New Bag numbers must be exactly 4 digits.', 'error');
+                return;
+            }
+            
+            if (!reasonVal) {
+                showMessage('Please select a Reason (Used on Call or Expired).', 'error');
                 return;
             }
 
