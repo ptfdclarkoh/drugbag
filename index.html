@@ -93,28 +93,17 @@
                 </div>
             </div>
 
-            <!-- Bag Numbers -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Old Drug Bag #</label>
-                    <div id="old-bag-inputs" class="flex items-center space-x-2">
-                        <input type="number" maxlength="1" class="digit-input" required>
-                        <input type="number" maxlength="1" class="digit-input" required>
-                        <input type="number" maxlength="1" class="digit-input" required>
-                        <input type="number" maxlength="1" class="digit-input" required>
-                    </div>
-                    <input type="hidden" id="old-bag" name="Old Bag #">
+            <!-- Bag Numbers - MODIFIED: Old Bag Removed -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">New Drug Bag #</label>
+                <!-- Centered inputs for better single-item aesthetics -->
+                <div id="new-bag-inputs" class="flex items-center justify-center md:justify-start space-x-4">
+                    <input type="number" maxlength="1" class="digit-input" required>
+                    <input type="number" maxlength="1" class="digit-input" required>
+                    <input type="number" maxlength="1" class="digit-input" required>
+                    <input type="number" maxlength="1" class="digit-input" required>
                 </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">New Drug Bag #</label>
-                    <div id="new-bag-inputs" class="flex items-center space-x-2">
-                        <input type="number" maxlength="1" class="digit-input" required>
-                        <input type="number" maxlength="1" class="digit-input" required>
-                        <input type="number" maxlength="1" class="digit-input" required>
-                        <input type="number" maxlength="1" class="digit-input" required>
-                    </div>
-                    <input type="hidden" id="new-bag" name="New Bag #">
-                </div>
+                <input type="hidden" id="new-bag" name="New Bag #">
             </div>
 
             <!-- Expiration & Facility -->
@@ -131,6 +120,9 @@
                         <option value="Kettering Health - SPFLD">Kettering Health - SPFLD</option>
                         <option value="Soin Medical">Soin Medical</option>
                         <option value="Miami Valley">Miami Valley</option>
+                        <option value="Miami Valley">Miami Valley</option>
+                        <option value="Dayton Children's">Dayton Children's</option>
+                        <option value="Mercy - Urbana">Mercy - Urbana</option>
                     </select>
                 </div>
             </div>
@@ -140,12 +132,29 @@
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-2">Reason</label>
                     <input type="hidden" id="reasonInput" name="Reason" value="">
+                    
+                    <!-- Hidden inputs for extra data -->
+                    <input type="hidden" id="runNumberInput" name="RunNumber" value="">
+                    <input type="hidden" id="oldBagExpirationInput" name="OldBagExpiration" value="">
+                    
                     <div class="grid grid-cols-2 gap-3 pt-1">
-                        <button type="button" id="btn-reason-used" class="w-full p-3 border-2 border-gray-200 rounded-lg text-sm font-bold text-gray-600 hover:border-blue-300 hover:bg-gray-50 transition-all duration-200">
-                            Used on Call
+                        <!-- Used (Previously Used on Call) -->
+                        <button type="button" id="btn-reason-used" class="w-full p-3 border-2 border-gray-200 rounded-lg text-sm font-bold text-gray-600 hover:border-blue-300 hover:bg-gray-50 transition-all duration-200 flex flex-col items-center justify-center min-h-[3.5rem]">
+                            <span>Used</span>
+                            <span id="run-display" class="text-xs font-normal text-blue-600 mt-1 hidden">(Run: --)</span>
                         </button>
-                        <button type="button" id="btn-reason-expired" class="w-full p-3 border-2 border-gray-200 rounded-lg text-sm font-bold text-gray-600 hover:border-blue-300 hover:bg-gray-50 transition-all duration-200">
-                            Expired
+                        <!-- Expired -->
+                        <button type="button" id="btn-reason-expired" class="w-full p-3 border-2 border-gray-200 rounded-lg text-sm font-bold text-gray-600 hover:border-blue-300 hover:bg-gray-50 transition-all duration-200 flex flex-col items-center justify-center min-h-[3.5rem]">
+                            <span>Expired</span>
+                            <span id="expired-display" class="text-xs font-normal text-blue-600 mt-1 hidden">(Exp: --)</span>
+                        </button>
+                        <!-- Broken Seal -->
+                        <button type="button" id="btn-reason-broken" class="w-full p-3 border-2 border-gray-200 rounded-lg text-sm font-bold text-gray-600 hover:border-blue-300 hover:bg-gray-50 transition-all duration-200 flex flex-col items-center justify-center min-h-[3.5rem]">
+                            <span>Broken Seal</span>
+                        </button>
+                        <!-- Bag Update -->
+                        <button type="button" id="btn-reason-update" class="w-full p-3 border-2 border-gray-200 rounded-lg text-sm font-bold text-gray-600 hover:border-blue-300 hover:bg-gray-50 transition-all duration-200 flex flex-col items-center justify-center min-h-[3.5rem]">
+                            <span>Bag Update</span>
                         </button>
                     </div>
                 </div>
@@ -165,6 +174,61 @@
                 </button>
             </div>
         </form>
+    </div>
+    
+    <!-- Run Number Modal -->
+    <div id="run-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center z-50 backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md mx-4 transform transition-all scale-100">
+            <h3 class="text-2xl font-bold text-gray-800 mb-2 text-center">Enter Run Number</h3>
+            <p class="text-gray-600 mb-8 text-center">Please enter the run number for this usage.<br><span class="text-sm text-gray-400">Format: ## - ###</span></p>
+            
+            <div class="flex items-center justify-center space-x-3 mb-8">
+                <!-- First part: 2 digits -->
+                <div id="run-part-1" class="flex space-x-2">
+                    <input type="number" maxlength="1" class="digit-input run-input text-center focus:ring-2 focus:ring-blue-500" placeholder="#">
+                    <input type="number" maxlength="1" class="digit-input run-input text-center focus:ring-2 focus:ring-blue-500" placeholder="#">
+                </div>
+                
+                <span class="text-2xl font-bold text-gray-400 select-none">-</span>
+                
+                <!-- Second part: 3 digits -->
+                <div id="run-part-2" class="flex space-x-2">
+                    <input type="number" maxlength="1" class="digit-input run-input text-center focus:ring-2 focus:ring-blue-500" placeholder="#">
+                    <input type="number" maxlength="1" class="digit-input run-input text-center focus:ring-2 focus:ring-blue-500" placeholder="#">
+                    <input type="number" maxlength="1" class="digit-input run-input text-center focus:ring-2 focus:ring-blue-500" placeholder="#">
+                </div>
+            </div>
+
+            <div class="flex space-x-4">
+                <button type="button" id="cancel-run" class="flex-1 py-3 border border-gray-300 text-gray-700 font-medium rounded-xl hover:bg-gray-50 transition focus:outline-none focus:ring-2 focus:ring-gray-400">
+                    Cancel
+                </button>
+                <button type="button" id="confirm-run" class="flex-1 py-3 bg-blue-600 text-white font-medium rounded-xl hover:bg-blue-700 shadow-md transition focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Expired Date Modal -->
+    <div id="expired-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center z-50 backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md mx-4 transform transition-all scale-100">
+            <h3 class="text-2xl font-bold text-gray-800 mb-2 text-center">Expiration Date</h3>
+            <p class="text-gray-600 mb-6 text-center">Please enter the expiration date of the <span class="font-bold text-red-600">OLD</span> bag.</p>
+            
+            <div class="mb-8">
+                <input type="date" id="modal-expired-input" class="w-full px-4 py-3 border-2 border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-lg text-center shadow-sm">
+            </div>
+
+            <div class="flex space-x-4">
+                <button type="button" id="cancel-expired" class="flex-1 py-3 border border-gray-300 text-gray-700 font-medium rounded-xl hover:bg-gray-50 transition focus:outline-none focus:ring-2 focus:ring-gray-400">
+                    Cancel
+                </button>
+                <button type="button" id="confirm-expired" class="flex-1 py-3 bg-blue-600 text-white font-medium rounded-xl hover:bg-blue-700 shadow-md transition focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    Confirm
+                </button>
+            </div>
+        </div>
     </div>
     
     <!-- Loader Overlay -->
@@ -197,6 +261,22 @@
         const messageContainer = document.getElementById('message-container');
         const submittedBySelect = document.getElementById('submitted-by');
 
+        // --- RUN NUMBER MODAL ELEMENTS ---
+        const runModal = document.getElementById('run-modal');
+        const btnCancelRun = document.getElementById('cancel-run');
+        const btnConfirmRun = document.getElementById('confirm-run');
+        const runInputs = Array.from(document.querySelectorAll('.run-input'));
+        const runNumberHiddenInput = document.getElementById('runNumberInput');
+        const runDisplay = document.getElementById('run-display');
+
+        // --- EXPIRED MODAL ELEMENTS ---
+        const expiredModal = document.getElementById('expired-modal');
+        const btnCancelExpired = document.getElementById('cancel-expired');
+        const btnConfirmExpired = document.getElementById('confirm-expired');
+        const modalExpiredInput = document.getElementById('modal-expired-input');
+        const oldBagExpirationHiddenInput = document.getElementById('oldBagExpirationInput');
+        const expiredDisplay = document.getElementById('expired-display');
+
         // --- BUTTON SELECTION LOGIC ---
 
         // Elements for Bag Selection
@@ -204,10 +284,18 @@
         const btnBag1 = document.getElementById('btn-bag1');
         const btnBag2 = document.getElementById('btn-bag2');
 
+        // Store fetched bag numbers
+        let currentBagData = {
+            'Bag 1': '',
+            'Bag 2': ''
+        };
+
         // Elements for Reason Selection
         const reasonInput = document.getElementById('reasonInput');
         const btnReasonUsed = document.getElementById('btn-reason-used');
         const btnReasonExpired = document.getElementById('btn-reason-expired');
+        const btnReasonBroken = document.getElementById('btn-reason-broken');
+        const btnReasonUpdate = document.getElementById('btn-reason-update');
 
         // Styles for active vs inactive buttons
         const activeClass = "bg-blue-50 border-blue-600 text-blue-700 shadow-sm";
@@ -215,14 +303,15 @@
 
         // Helper to set classes
         function setButtonState(btn, isActive) {
-            // Remove all possible classes first to ensure clean slate
-            btn.className = `w-full p-3 border-2 rounded-xl flex flex-col items-center justify-center transition-all duration-200 ${isActive ? activeClass : inactiveClass}`;
+            // Base classes for all buttons
+            let base = "w-full p-3 border-2 rounded-xl flex flex-col items-center justify-center transition-all duration-200";
             
-            // Adjust font weight/size manually if needed, but classes handle colors
-            // For "Reason" buttons, structure is slightly different (no flex-col necessarily needed for text only, but keeps consistency)
-             if (btn.id.includes('reason')) {
-                 btn.className = `w-full p-3 border-2 rounded-lg text-sm font-bold transition-all duration-200 ${isActive ? activeClass : inactiveClass}`;
-             }
+            // Specific styling for Reason buttons (they are rounded-lg instead of xl in HTML, keep consistent)
+            if (btn.id.includes('reason')) {
+                base = "w-full p-3 border-2 rounded-lg text-sm font-bold transition-all duration-200 flex flex-col items-center justify-center min-h-[3.5rem]";
+            }
+
+            btn.className = `${base} ${isActive ? activeClass : inactiveClass}`;
         }
 
         // Bag Selection Handler
@@ -237,25 +326,159 @@
             }
         }
 
-        // Reason Selection Handler
-        function updateReasonSelection(selectedReason) {
-            reasonInput.value = selectedReason;
-            if (selectedReason === 'Used on Call') {
-                setButtonState(btnReasonUsed, true);
-                setButtonState(btnReasonExpired, false);
+        // --- REASON & MODAL LOGIC ---
+
+        // This functions acts as the Click Handler
+        function handleReasonClick(reason) {
+            // Always clear specific data from other types when switching
+            if (reason !== 'Used') clearRunData();
+            if (reason !== 'Expired') clearExpiredData();
+
+            if (reason === 'Used') {
+                openRunModal();
+            } else if (reason === 'Expired') {
+                openExpiredModal();
             } else {
-                setButtonState(btnReasonUsed, false);
-                setButtonState(btnReasonExpired, true);
+                // For Broken Seal or Bag Update, just select it immediately
+                updateReasonSelection(reason);
             }
         }
 
-        // Add Event Listeners to Buttons
+        // This function updates the UI state
+        function updateReasonSelection(selectedReason) {
+            reasonInput.value = selectedReason;
+
+            // Reset all buttons first
+            setButtonState(btnReasonUsed, false);
+            setButtonState(btnReasonExpired, false);
+            setButtonState(btnReasonBroken, false);
+            setButtonState(btnReasonUpdate, false);
+
+            // Activate specific button
+            if (selectedReason === 'Used') {
+                setButtonState(btnReasonUsed, true);
+            } else if (selectedReason === 'Expired') {
+                setButtonState(btnReasonExpired, true);
+            } else if (selectedReason === 'Broken Seal') {
+                setButtonState(btnReasonBroken, true);
+            } else if (selectedReason === 'Bag Update') {
+                setButtonState(btnReasonUpdate, true);
+            }
+        }
+
+        function clearRunData() {
+            runNumberHiddenInput.value = "";
+            runDisplay.textContent = "";
+            runDisplay.classList.add('hidden');
+        }
+
+        function clearExpiredData() {
+            oldBagExpirationHiddenInput.value = "";
+            expiredDisplay.textContent = "";
+            expiredDisplay.classList.add('hidden');
+        }
+
+        // --- RUN MODAL FUNCTIONS ---
+        function openRunModal() {
+            runModal.classList.remove('hidden');
+            runInputs.forEach(input => input.value = '');
+            runInputs[0].focus();
+        }
+
+        function closeRunModal() {
+            runModal.classList.add('hidden');
+        }
+
+        function confirmRunNumber() {
+            const part1 = [runInputs[0].value, runInputs[1].value].join('');
+            const part2 = [runInputs[2].value, runInputs[3].value, runInputs[4].value].join('');
+
+            if (part1.length !== 2 || part2.length !== 3) {
+                alert("Please fill out the entire Run Number (##-###).");
+                return;
+            }
+
+            const fullRunNumber = `${part1}-${part2}`;
+            runNumberHiddenInput.value = fullRunNumber;
+            
+            updateReasonSelection('Used');
+            runDisplay.textContent = `(Run: ${fullRunNumber})`;
+            runDisplay.classList.remove('hidden');
+            
+            closeRunModal();
+        }
+
+        // --- EXPIRED MODAL FUNCTIONS ---
+        function openExpiredModal() {
+            expiredModal.classList.remove('hidden');
+            modalExpiredInput.value = ''; // Reset input
+            modalExpiredInput.focus();
+        }
+
+        function closeExpiredModal() {
+            expiredModal.classList.add('hidden');
+        }
+
+        function confirmExpiredDate() {
+            const dateVal = modalExpiredInput.value;
+            if (!dateVal) {
+                alert("Please select the old bag's expiration date.");
+                return;
+            }
+
+            // Save YYYY-MM-DD to hidden input
+            oldBagExpirationHiddenInput.value = dateVal;
+
+            // Format for display (MM/DD/YYYY)
+            const parts = dateVal.split('-'); // [YYYY, MM, DD]
+            const displayDate = `${parts[1]}/${parts[2]}/${parts[0]}`;
+
+            updateReasonSelection('Expired');
+            // Changed display format to just parenthesis
+            expiredDisplay.textContent = `(${displayDate})`;
+            expiredDisplay.classList.remove('hidden');
+
+            closeExpiredModal();
+        }
+
+        // Event Listeners for Buttons
         btnBag1.addEventListener('click', () => updateBagSelection('Bag 1'));
         btnBag2.addEventListener('click', () => updateBagSelection('Bag 2'));
-        btnReasonUsed.addEventListener('click', () => updateReasonSelection('Used on Call'));
-        btnReasonExpired.addEventListener('click', () => updateReasonSelection('Expired'));
+        
+        btnReasonUsed.addEventListener('click', () => handleReasonClick('Used'));
+        btnReasonExpired.addEventListener('click', () => handleReasonClick('Expired'));
+        btnReasonBroken.addEventListener('click', () => handleReasonClick('Broken Seal'));
+        btnReasonUpdate.addEventListener('click', () => handleReasonClick('Bag Update'));
 
-        // --- END BUTTON LOGIC ---
+        // Run Modal Listeners
+        btnCancelRun.addEventListener('click', closeRunModal);
+        btnConfirmRun.addEventListener('click', confirmRunNumber);
+
+        // Expired Modal Listeners
+        btnCancelExpired.addEventListener('click', closeExpiredModal);
+        btnConfirmExpired.addEventListener('click', confirmExpiredDate);
+
+        // Setup Run Number Inputs (Auto-advance)
+        runInputs.forEach((input, index) => {
+            input.addEventListener('input', () => {
+                if (input.value.length > 1) input.value = input.value.slice(0, 1);
+                if (input.value.length === 1 && index < runInputs.length - 1) {
+                    runInputs[index + 1].focus();
+                }
+            });
+            
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && input.value === '' && index > 0) {
+                    runInputs[index - 1].focus();
+                }
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    confirmRunNumber();
+                }
+            });
+        });
+
+        // --- END BUTTON & MODAL LOGIC ---
 
         // Handle Authentication & Initial Load
         onAuthStateChanged(auth, (user) => {
@@ -278,9 +501,12 @@
                 const bag1Label = document.getElementById('bag1-label');
                 
                 if (bag1Doc.exists() && bag1Doc.data().bagNumber) {
-                    bag1Label.textContent = bag1Doc.data().bagNumber;
+                    const num = bag1Doc.data().bagNumber;
+                    bag1Label.textContent = num;
+                    currentBagData['Bag 1'] = num;
                 } else {
                     bag1Label.textContent = "Empty";
+                    currentBagData['Bag 1'] = "Empty";
                 }
 
                 // Fetch Bag 2
@@ -289,10 +515,16 @@
                 const bag2Label = document.getElementById('bag2-label');
                 
                 if (bag2Doc.exists() && bag2Doc.data().bagNumber) {
-                    bag2Label.textContent = bag2Doc.data().bagNumber;
+                    const num = bag2Doc.data().bagNumber;
+                    bag2Label.textContent = num;
+                    currentBagData['Bag 2'] = num;
                 } else {
                     bag2Label.textContent = "Empty";
+                    currentBagData['Bag 2'] = "Empty";
                 }
+                
+                // Update selection if needed (removed old display update)
+                // updateBagSelection(document.getElementById('bagIdentifier').value); 
 
             } catch (error) {
                 console.error("Error fetching bag status:", error);
@@ -303,6 +535,8 @@
 
         function setupDigitInputs(containerId, hiddenInputId) {
             const container = document.getElementById(containerId);
+            if (!container) return; // Guard clause in case element was removed
+
             const inputs = [...container.children];
             const hiddenInput = document.getElementById(hiddenInputId);
 
@@ -324,7 +558,7 @@
             }
         }
         
-        setupDigitInputs('old-bag-inputs', 'old-bag');
+        // Only setup for new bag, old bag inputs were removed
         setupDigitInputs('new-bag-inputs', 'new-bag');
 
         async function populateNames() {
@@ -373,17 +607,32 @@
             }
 
             // Validation
-            const oldBagInput = document.getElementById('old-bag');
             const newBagInput = document.getElementById('new-bag');
             const reasonVal = document.getElementById('reasonInput').value;
+            const runVal = document.getElementById('runNumberInput').value;
+            const oldExpiredVal = document.getElementById('oldBagExpirationInput').value;
 
-            if (oldBagInput.value.length !== 4 || newBagInput.value.length !== 4) {
-                showMessage('Old and New Bag numbers must be exactly 4 digits.', 'error');
+            // Updated validation: check newBag length only
+            if (newBagInput.value.length !== 4) {
+                showMessage('New Bag number must be exactly 4 digits.', 'error');
                 return;
             }
             
             if (!reasonVal) {
-                showMessage('Please select a Reason (Used on Call or Expired).', 'error');
+                showMessage('Please select a Reason.', 'error');
+                return;
+            }
+
+            // Validation Logic for Modals
+            if (reasonVal === 'Used' && !runVal) {
+                showMessage('Run Number is required for Used.', 'error');
+                openRunModal();
+                return;
+            }
+
+            if (reasonVal === 'Expired' && !oldExpiredVal) {
+                showMessage('Old Bag Expiration Date is required.', 'error');
+                openExpiredModal();
                 return;
             }
 
@@ -396,14 +645,32 @@
             const baseApparatus = formData.get('Apparatus');
             const bagIdentifier = formData.get('BagIdentifier');
             const finalApparatusName = `${baseApparatus} - ${bagIdentifier}`;
+            
+            // Retrieve Old Bag Number from internal state
+            const oldBagVal = currentBagData[bagIdentifier] || "Unknown";
+
+            // FORMAT REASON STRING
+            let finalReason = reasonVal;
+            if (reasonVal === 'Used' && runVal) {
+                finalReason = `Used (Run: ${runVal})`;
+            } else if (reasonVal === 'Expired' && oldExpiredVal) {
+                // Format YYYY-MM-DD to MM/DD/YYYY for storage string
+                const parts = oldExpiredVal.split('-');
+                const formattedDate = `${parts[1]}/${parts[2]}/${parts[0]}`;
+                // Changed storage format to just parenthesis
+                finalReason = `Expired (${formattedDate})`;
+            }
+            // "Broken Seal" and "Bag Update" just use their text value
 
             const data = {
-                apparatus: finalApparatusName, // e.g., "Medic 75 - Bag 1"
-                oldBagNumber: formData.get('Old Bag #'),
+                apparatus: finalApparatusName, 
+                oldBagNumber: oldBagVal, // Use internal value
                 newBagNumber: formData.get('New Bag #'),
                 expirationDate: formData.get('Earliest Expiration'),
                 facility: formData.get('Exchange Facility'),
-                reason: formData.get('Reason'),
+                reason: finalReason, 
+                runNumber: runVal || null,
+                oldBagExpirationDate: oldExpiredVal || null,
                 submittedBy: formData.get('Submitted By'),
                 timestamp: serverTimestamp()
             };

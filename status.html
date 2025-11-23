@@ -7,6 +7,8 @@
     <link rel="icon" type="image/x-icon" href="./images/256.ico">
     <link rel="apple-touch-icon" sizes="180x180" href="./images/apple-touch-icon.png">
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Import PapaParse for CSV handling -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         body {
@@ -28,6 +30,10 @@
                 <p class="text-gray-600 mt-1">Showing the most recent exchanges first.</p>
             </div>
             <div class="flex gap-2 mt-4 sm:mt-0">
+                <input type="file" id="csvInput" accept=".csv" class="hidden">
+                <button onclick="document.getElementById('csvInput').click()" class="inline-block bg-white text-green-600 border border-green-600 font-medium px-5 py-2.5 rounded-lg shadow hover:bg-green-50 transition">
+                    Import CSV
+                </button>
                 <a href="./tracker.html" class="inline-block bg-white text-blue-600 border border-blue-600 font-medium px-5 py-2.5 rounded-lg shadow hover:bg-blue-50 transition">
                     View Tracker
                 </a>
@@ -61,6 +67,14 @@
             </div>
         </div>
 
+        <!-- Import Progress Area -->
+        <div id="import-status" class="hidden mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <div class="flex items-center">
+                <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 mr-3"></div>
+                <p class="text-blue-700 text-sm" id="import-status-text">Importing data...</p>
+            </div>
+        </div>
+
         <div id="status-container">
             <div class="bg-white p-8 rounded-2xl shadow-lg">
                 <p class="text-center text-gray-500">Loading exchange data...</p>
@@ -70,8 +84,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-        import { getFirestore, collection, getDocs, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-        // IMPORT AUTH
+        import { getFirestore, collection, getDocs, query, orderBy, limit, addDoc, Timestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
         const firebaseConfig = {
@@ -88,13 +101,124 @@
         const db = getFirestore(app);
         const auth = getAuth(app);
         const statusContainer = document.getElementById('status-container');
+        const csvInput = document.getElementById('csvInput');
+        const importStatus = document.getElementById('import-status');
+        const importStatusText = document.getElementById('import-status-text');
         
         // Variables to hold data for filtering
         let allExchanges = [];
 
+        // --- CSV IMPORT LOGIC ---
+
+        csvInput.addEventListener('change', handleFileSelect);
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (confirm("Importing this CSV will append data to the database. Continue?")) {
+                showImportStatus(true, "Parsing CSV file...");
+                
+                Papa.parse(file, {
+                    header: true,
+                    skipEmptyLines: true,
+                    complete: function(results) {
+                        processImportedData(results.data);
+                    },
+                    error: function(error) {
+                        console.error("CSV Error:", error);
+                        alert("Error parsing CSV file.");
+                        showImportStatus(false);
+                    }
+                });
+            }
+            // Reset input so same file can be selected again if needed
+            csvInput.value = ''; 
+        }
+
+        async function processImportedData(data) {
+            const total = data.length;
+            let successCount = 0;
+            let errorCount = 0;
+
+            // We authenticate before starting
+            if (!auth.currentUser) {
+                await signInAnonymously(auth);
+            }
+
+            for (let i = 0; i < total; i++) {
+                const row = data[i];
+                
+                // Update UI every 5 items so it doesn't look frozen
+                if (i % 5 === 0) {
+                    showImportStatus(true, `Importing record ${i + 1} of ${total}...`);
+                }
+
+                try {
+                    // Map CSV fields to Firestore fields
+                    // CSV Headers: Timestamp, Old Bag #, New Bag #, Facility, Reason, Submitted By
+                    
+                    const firestoreData = {
+                        timestamp: parseLegacyDate(row['Timestamp']),
+                        oldBagNumber: row['Old Bag #'] || '',
+                        newBagNumber: row['New Bag #'] || '',
+                        facility: row['Facility'] || '',
+                        reason: row['Reason'] || '', // Will store "25-404" etc directly
+                        submittedBy: row['Submitted By'] || '',
+                        apparatus: 'Imported Legacy Data', // Default value since CSV lacks this
+                        expirationDate: '' // CSV lacks this
+                    };
+
+                    // Only add if we successfully parsed the date
+                    if (firestoreData.timestamp) {
+                        await addDoc(collection(db, "exchanges"), firestoreData);
+                        successCount++;
+                    } else {
+                        console.warn("Skipping row with invalid date:", row);
+                        errorCount++;
+                    }
+
+                } catch (e) {
+                    console.error("Error importing row:", row, e);
+                    errorCount++;
+                }
+            }
+
+            showImportStatus(false);
+            alert(`Import Complete!\nSuccessful: ${successCount}\nSkipped/Failed: ${errorCount}`);
+            
+            // Reload the table to show new data
+            loadStatus();
+        }
+
+        function parseLegacyDate(dateString) {
+            if (!dateString) return null;
+            // Expected format: "Nov 21, 2025 at 22:22"
+            // Remove " at" to make it parsable by JS Date
+            const cleanString = dateString.replace(' at', '');
+            const dateObj = new Date(cleanString);
+            
+            if (isNaN(dateObj.getTime())) return null;
+            
+            return Timestamp.fromDate(dateObj);
+        }
+
+        function showImportStatus(show, text = "") {
+            if (show) {
+                importStatus.classList.remove('hidden');
+                importStatusText.textContent = text;
+            } else {
+                importStatus.classList.add('hidden');
+            }
+        }
+
+        // --- END IMPORT LOGIC ---
+
+
         // Helper to format Timestamp to MM/DD/YYYY HH:mm (24h)
         function formatDateTime(timestamp) {
             if (!timestamp) return '';
+            // Handle both Firestore Timestamp and regular Date objects
             const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
             
             const mm = String(date.getMonth() + 1).padStart(2, '0');
@@ -215,6 +339,10 @@
             const facilitySelect = document.getElementById('facilityFilter');
             const submittedBySelect = document.getElementById('submittedByFilter');
 
+            // Clear existing options (except first)
+            while (facilitySelect.options.length > 1) { facilitySelect.remove(1); }
+            while (submittedBySelect.options.length > 1) { submittedBySelect.remove(1); }
+
             // Sort and append facilities
             Array.from(facilities).sort().forEach(fac => {
                 const option = document.createElement('option');
@@ -242,7 +370,7 @@
                 const q = query(
                     collection(db, "exchanges"), 
                     orderBy("timestamp", "desc"), 
-                    limit(50)
+                    limit(100) // Increased limit to see imported data better
                 );
                 
                 const querySnapshot = await getDocs(q);
