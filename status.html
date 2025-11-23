@@ -367,10 +367,10 @@
                     await signInAnonymously(auth);
                 }
 
+                // REMOVED THE LIMIT TO SHOW ALL ENTRIES
                 const q = query(
                     collection(db, "exchanges"), 
-                    orderBy("timestamp", "desc"), 
-                    limit(100) // Increased limit to see imported data better
+                    orderBy("timestamp", "desc")
                 );
                 
                 const querySnapshot = await getDocs(q);
